@@ -3,6 +3,11 @@ cmake_minimum_required(VERSION 3.26.0 FATAL_ERROR)
 set(CMAKE_SYSTEM_VERSION 10.0 CACHE STRING "" FORCE)
 set(CMAKE_CXX_STANDARD 20 CACHE STRING "The C++ standard to use")
 
+# PS Vita uses C++17 due to toolchain limitations
+if(VITA OR CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    set(CMAKE_CXX_STANDARD 17 CACHE STRING "The C++ standard to use" FORCE)
+endif()
+
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment version")
 set(GAME_STR "MM")
 project(2s2h VERSION 2.0.1 LANGUAGES C CXX)
@@ -62,8 +67,16 @@ if (CMAKE_SYSTEM_NAME MATCHES "Windows|Linux")
     endif()
 endif()
 
+# Disable features not available on PS Vita
+if(VITA OR CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    set(BUILD_CROWD_CONTROL OFF)
+    set(GFX_DEBUG_DISASSEMBLER OFF)
+endif()
+
 # Enable the Gfx debugger in LUS to use libgfxd from ZAPDTR
-set(GFX_DEBUG_DISASSEMBLER ON)
+if(NOT VITA AND NOT CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    set(GFX_DEBUG_DISASSEMBLER ON)
+endif()
 
 # Tell LUS we're using F3DEX_GBI_2 (in a way that doesn't break libgfxd)
 set(GBI_UCODE F3DEX_GBI_2)
@@ -112,6 +125,11 @@ endif()
 if (CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
     set(CMAKE_C_FLAGS_DEBUG "-g -ffast-math -DDEBUG")
     set(CMAKE_CXX_FLAGS_DEBUG "-g -ffast-math -DDEBUG")
+    set(CMAKE_C_FLAGS_RELEASE "-O3 -ffast-math -DNDEBUG")
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -ffast-math -DNDEBUG")
+elseif(VITA OR CMAKE_SYSTEM_NAME STREQUAL "Generic")
+    set(CMAKE_C_FLAGS_DEBUG "-g -O2 -ffast-math -DDEBUG")
+    set(CMAKE_CXX_FLAGS_DEBUG "-g -O2 -ffast-math -DDEBUG")
     set(CMAKE_C_FLAGS_RELEASE "-O3 -ffast-math -DNDEBUG")
     set(CMAKE_CXX_FLAGS_RELEASE "-O3 -ffast-math -DNDEBUG")
 elseif(MSVC)
